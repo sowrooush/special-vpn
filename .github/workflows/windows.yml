@@ -1,0 +1,41 @@
+# Installs the Windows app on a throwaway machine and tries to get around the kill switch.
+name: windows
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  killswitch:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Build the installer
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx tsc
+          node scripts/bundle.mjs
+          mkdir -p dl xr resources/core
+          gh release download v26.11.9 -R XTLS/Xray-core -p Xray-windows-64.zip -D dl
+          7z x -y -oxr dl/Xray-windows-64.zip > /dev/null
+          cp xr/xray.exe xr/wintun.dll xr/LICENSE xr/LICENSE-Wintun resources/core/
+          gh release download -R Chocolate4U/Iran-v2ray-rules -p geoip.dat -p geosite.dat -D dl
+          node scripts/trim-geo.mjs dl resources/core
+          npx electron-builder --win --publish never
+      - name: Install
+        shell: pwsh
+        run: |
+          Start-Process -Wait (Get-Item dist-app\SpecialVPN-Setup-*.exe).FullName -ArgumentList '/S'
+          Get-ChildItem 'C:\Program Files\Special VPN' | Select-Object Name
+      - name: Test
+        timeout-minutes: 12
+        run: node tests/killswitch.mjs 'C:\Program Files\Special VPN\Special VPN.exe'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots, retention-days: 3, if-no-files-found: ignore }

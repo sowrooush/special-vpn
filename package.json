@@ -1,0 +1,51 @@
+{
+  "name": "special-vpn",
+  "productName": "Special VPN",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Private VPN client with direct access to Iranian sites",
+  "author": "Special VPN",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "test": "node --test tests/core.test.ts",
+    "typecheck": "tsc",
+    "bundle": "node scripts/bundle.mjs",
+    "start": "node scripts/bundle.mjs && electron .",
+    "dist:win": "node scripts/bundle.mjs && electron-builder --win"
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  },
+  "devDependencies": {
+    "@preact/signals": "^2.0.0",
+    "@types/node": "^26.0.0",
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "*",
+    "jsqr": "^1.4.0",
+    "lucide-preact": "*",
+    "preact": "^10.0.0 || ^11.0.0",
+    "qrcode-generator": "*",
+    "typescript": "*",
+    "vazirmatn": "^33.0.3"
+  },
+  "build": {
+    "appId": "app.specialvpn.client",
+    "productName": "Special VPN",
+    "directories": { "output": "dist-app" },
+    "files": ["dist/**", "package.json"],
+    "extraResources": [
+      { "from": "resources/core", "to": "core" },
+      { "from": "resources/icons", "to": "icons" }
+    ],
+    "win": { "target": "nsis", "icon": "resources/icons/app.ico" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "include": "resources/installer.nsh",
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "SpecialVPN-Setup-${version}.${ext}"
+    },
+    "electronLanguages": ["en-US", "fa"]
+  }
+}
